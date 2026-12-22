@@ -27,17 +27,17 @@ Below, `<skill>` is the absolute path of the folder that holds this file. Substi
 
 1. Read the current README, the manifest (package file, build file), the scripts or task runner, `CONTRIBUTING`, and any repo instructions file. Note the project's voice and any branch rules (for example PR-only).
 2. Find out whether an **offline demo instance** exists: a fixture or demo server, a script that runs on sample data, a seeded container, a storybook, a test harness that serves the UI. No demo instance, or a project with no screen (a CLI, a library, an agent skill): skip stage 2, say so in your report, and show real output of the project's own tools on a bundled example, captioned as that. See "A project with no screen" in `references/readme-skeleton.md`. Never mock up a screenshot or an output.
-3. Check whether sub-agents are available. If yes, run one per stage (table below). If no, run the stages yourself, in order. Stage 5 must still be a separate pass: reopen the files, build the statement list by reading the stage 4 preview of the README top to bottom (not from your own diff or notes), and check each sentence fresh, as if someone else wrote the draft.
-4. Make a scratch folder outside the repo (use your session's scratch folder if you have one, or a new temporary folder such as `mktemp -d` gives) for downloads, helper packages and preview output. Nothing from it goes into the repo except the final images.
+3. Check whether sub-agents are available. If yes, two are enough for most projects: one does stages 1 to 4, on the model the table below gives for the draft, and a different one does stage 5, because a fresh reader finds what the writer believes. Split stages 1 to 4 further only when the project is so large that one agent would fill its context. In `--check` there is no writer, so one agent, or you, can do stage 5 and then stage 4. In `--update`, whoever edits (you or one sub-agent) also runs stage 4, and a different agent does stage 5. If no, run the stages yourself, in order. Stage 5 must still be a separate pass: reopen the files, build the statement list by reading the stage 4 preview of the README top to bottom (not from your own diff or notes), and check each sentence fresh, as if someone else wrote the draft.
+4. Make a scratch folder outside the repo (use your session's scratch folder if you have one, or a new temporary folder such as `mktemp -d` gives) for downloads, helper packages and preview output. Nothing from it goes into the repo except the final images and, if the user agrees, the capture config.
 5. Write for the repo as it will be at merge time. If code is being restructured in parallel, get the target layout from whoever owns that work, write against it, and re-verify every path once the restructure lands.
 
 ## Three ways to run it
 
 | Way | Use it when | What it touches |
 |---|---|---|
-| Full run (no mode flag) | There is no README, or its shape is wrong (no clear first screen, no quick start, no demo), or the user asks for a rewrite | The README, the images, a branch and a pull request |
+| Full run (no mode flag) | There is no README, or its shape is wrong (no clear first screen, no quick start, no demo), or the user asks for a rewrite | The README, the images, a branch and, when the user agrees, a pull request |
 | `--check` | The user has a README and wants to know what in it is wrong | Nothing in the repo. The result is a report |
-| `--update` | The README was right once and the code has moved on | The stale sections, the images whose screen changed, a branch and a pull request |
+| `--update` | The README was right once and the code has moved on | The stale sections, the images whose screen changed, a branch and, when the user agrees, a pull request |
 
 A full run goes through stages 1 to 6 below. The two modes reuse those stages and say which ones.
 
@@ -78,13 +78,13 @@ Use it when the README was right once and the code has moved on: new or renamed 
 | 3 | Draft | mid, stronger if the code is large | Judgment: what to claim and how to say it |
 | 4 | Render check | mid | Reads screenshots, fixes layout only |
 | 5 | Fact-check | mid or stronger, never the writer | Judgment: finds what the writer got wrong |
-| 6 | Deliver | you, the orchestrator | Commit, PR, wait for approval |
+| 6 | Deliver | you, the orchestrator | Commit, ask, PR, wait for approval |
 
-Hand each sub-agent the paths it needs, its stage text from this file, and the exact output you expect back. Between stages:
+Hand each sub-agent the paths it needs, the text of its stages from this file, and the exact output you expect back. Between stages:
 
-- Stage 1 is a read by default. One agent may do stages 1 and 3 together and then needs no hand-off between them.
+- An agent that does several stages needs no hand-off between them. Stage 1 is a read by default.
 - Stage 4 starts only after every image the README references exists, and after any page it links has been written. A missing image fails the run.
-- Tell the stage 4 agent whether the owner has agreed to send the draft to GitHub's Markdown API (the default mode). If you do not know, it asks the user before it uses that mode.
+- Tell every agent that runs the stage 4 script (the writer and the stage 5 agent) whether the owner has agreed to send the draft to GitHub's Markdown API (the default mode). If you do not know, ask the user before you start the first of them, because a sub-agent cannot ask, or before you run stage 4 yourself.
 - The stage 5 agent reruns the stage 4 script itself after its edits and may fix only the layout problems its own edits caused. You read the result.
 
 ## What leaves the machine
@@ -99,7 +99,7 @@ Use this to answer what a run sends and where. Each row was checked against the 
 | 4, default | The whole README text. Two downloads that carry no README text: the stylesheet and the Mermaid script. Chrome's own startup requests, which carry nothing from the README | GitHub's Markdown API through `gh`; cdnjs.cloudflare.com; cdn.jsdelivr.net; browser vendor hosts (Google's, for Chrome) | `--offline` |
 | 4, `--offline` | Nothing. The helper packages are downloaded once when you install them | npm registry | Install them before the run |
 | 5 | A plain GET or HEAD, without credentials, of each URL the README links or embeds (docs links, badge images) | the hosts in those URLs | `--offline` skips them and lists them as unchecked |
-| 6 | The branch, the README, the images and the pull request text | the project's remote and GitHub | Stop before stage 6. The owner decides |
+| 6 | The branch, the README, the images and the pull request text | the project's remote and GitHub | Say no when stage 6 asks. The commit then stays on the local branch |
 
 ## 1. Research
 
@@ -123,7 +123,7 @@ A project with no screen has no demo instance. Replace this stage by running the
    - **Another port.** If the config's port is busy, copy the config to the scratch folder and change the port in `baseUrl` and `server.args` there (run from the same folder, with an absolute `--config`), or pass `--base-url <url> --server "<command> <args>"` for one run. The two go together when the command takes the port.
 5. **Open every image** with an image-reading tool and reject blank, half-loaded, spinner, error, cut-off and stray-hover states. A focus ring or caret that the app itself draws is not a stray state; a hover left by the pointer is. If you cannot view images, skip stage 2 and say so in your report. Check the GIF: `node <skill>/scripts/verify-gif.mjs <gif> --frames <new empty folder>` prints size, frame count and play time, and writes one PNG per frame. Open a few frames, the first and the last among them.
 6. Every name, address and account shown must be fictional (`example.com`, invented names).
-7. Output: the file list with sizes, what each image shows, and an alt text for each: one or two sentences that name the screen, the state shown and the numbers visible, without "screenshot of". Images go in `docs/images/` unless the repo has a convention. Say that the capture config could stay in the repo so a later `--update` can retake images, and add it only if the user agrees.
+7. Output: the file list with sizes, what each image shows, and an alt text for each: one or two sentences that name the screen, the state shown and the numbers visible, without "screenshot of". Images go in `docs/images/` unless the repo has a convention. Leave the capture config in the scratch folder and say that it could stay in the repo, so a later `--update` can retake images. The orchestrator asks the user and adds it only if they agree.
 
 ## 3. Draft
 
@@ -182,15 +182,16 @@ Expect many corrections. Earlier runs needed many corrections in drafts the writ
 
 1. Work on a branch. If the repo is PR-only, never commit to the default branch.
 2. Commit the README and the images together, in one commit. Stage files by explicit path, never everything at once: the tree can hold unrelated drafts, and some status tools shorten untracked paths.
-3. Open a pull request (use a pull request description helper if your agent has one). Say in it that the images came from the offline demo with fictional data, and list the fact-check's code problems and any claims still unconfirmed.
-4. **Wait for the owner's approval before merging.** Never merge it yourself.
+3. **Ask before you push.** Show the user the branch name and the pull request text, and ask whether to push the branch and open the pull request. A request that already asked for a pull request or a push is a yes. After a no, or when nobody can answer, stop here: the commit stays on the local branch, and your report gives the commands to push it.
+4. Push the branch and open the pull request (use a pull request description helper if your agent has one). Say in it that the images came from the offline demo with fictional data, and list the fact-check's code problems and any claims still unconfirmed.
+5. **Wait for the owner's approval before merging.** Never merge it yourself.
 
 ## Hard rules
 
 - `--check` changes nothing in the repo: no edit, commit, branch or pull request.
 - **Network.** Allowed: a plain GET or HEAD, without credentials, of a URL the README itself links or embeds (a documentation link, a badge image), because a reader's browser fetches it anyway. A URL that appears only inside a code block is not fetched. Forbidden: calling a service the project integrates with in order to show or verify a feature, and sending project data anywhere that "What leaves the machine" does not list. Screenshots come from the demo instance only. A `--offline` run makes none of the allowed requests: it skips them and lists those URLs as unchecked.
 - Never put real personal data in an image or in the README.
-- Helper npm packages live in the scratch folder, never in the repo. Do not change code, config or tests in the repo. The one exception is the kept capture config in `--update` (see step 4 of that mode).
+- Helper npm packages live in the scratch folder, never in the repo. Do not change code, config or tests in the repo. The one exception is the capture config: a full run may add it when the user agrees (stage 2, step 7), and `--update` may change it (step 4 of that mode).
 - A GIF stays under 4 MB. Roughly: a 9 second, 1200 px wide GIF from `gifenc` came out near 700 KB.
 - The Mermaid build on cdnjs was blocked by the browser (ORB) in the local preview. The preview scripts use the jsdelivr build.
 - Callouts (`> [!NOTE]`, `> [!WARNING]`, `> [!TIP]`) render. Use two to four.
@@ -209,6 +210,6 @@ Expect many corrections. Earlier runs needed many corrections in drafts the writ
 
 ## Final report to the user
 
-Full run and `--update`: list the README path, the images produced or retaken (or why none, and which were not retaken), the stage 4 result and the render mode used with the run's "NOT checked" line about remote images, the stage 5 totals (checked, corrected, removed, confirmed, and of the confirmed how many by running and how many by reading only), the URLs fetched or, with `--offline`, left unchecked, code problems found, claims still unconfirmed, and the PR link with a note that it is waiting for approval. `--update` also lists the sections you changed and the commit the update started from, and reports the lines you corrected in the edit step apart from the corrections the stage 5 pass found.
+Full run and `--update`: list the README path, the images produced or retaken (or why none, and which were not retaken), the stage 4 result and the render mode used with the run's "NOT checked" line about remote images, the stage 5 totals (checked, corrected, removed, confirmed, and of the confirmed how many by running and how many by reading only), the URLs fetched or, with `--offline`, left unchecked, code problems found, claims still unconfirmed, and the PR link with a note that it is waiting for approval, or the branch name and the push commands when nothing was pushed. `--update` also lists the sections you changed and the commit the update started from, and reports the lines you corrected in the edit step apart from the corrections the stage 5 pass found.
 
 `--check`: the report from "Mode: check only", and the offer to apply the corrections.
