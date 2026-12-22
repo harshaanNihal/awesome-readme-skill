@@ -35,9 +35,9 @@ Below, `<skill>` is the absolute path of the folder that holds this file. Substi
 
 | Way | Use it when | What it touches |
 |---|---|---|
-| Full run (no mode flag) | There is no README, or its shape is wrong (no clear first screen, no quick start, no demo), or the user asks for a rewrite | The README, the images, a branch and a pull request |
+| Full run (no mode flag) | There is no README, or its shape is wrong (no clear first screen, no quick start, no demo), or the user asks for a rewrite | The README, the images, a branch and, when the user agrees, a pull request |
 | `--check` | The user has a README and wants to know what in it is wrong | Nothing in the repo. The result is a report |
-| `--update` | The README was right once and the code has moved on | The stale sections, the images whose screen changed, a branch and a pull request |
+| `--update` | The README was right once and the code has moved on | The stale sections, the images whose screen changed, a branch and, when the user agrees, a pull request |
 
 A full run goes through stages 1 to 6 below. The two modes reuse those stages and say which ones.
 
@@ -78,7 +78,7 @@ Use it when the README was right once and the code has moved on: new or renamed 
 | 3 | Draft | mid, stronger if the code is large | Judgment: what to claim and how to say it |
 | 4 | Render check | mid | Reads screenshots, fixes layout only |
 | 5 | Fact-check | mid or stronger, never the writer | Judgment: finds what the writer got wrong |
-| 6 | Deliver | you, the orchestrator | Commit, PR, wait for approval |
+| 6 | Deliver | you, the orchestrator | Commit, ask, PR, wait for approval |
 
 Hand each sub-agent the paths it needs, the text of its stages from this file, and the exact output you expect back. Between stages:
 
@@ -99,7 +99,7 @@ Use this to answer what a run sends and where. Each row was checked against the 
 | 4, default | The whole README text. Two downloads that carry no README text: the stylesheet and the Mermaid script. Chrome's own startup requests, which carry nothing from the README | GitHub's Markdown API through `gh`; cdnjs.cloudflare.com; cdn.jsdelivr.net; browser vendor hosts (Google's, for Chrome) | `--offline` |
 | 4, `--offline` | Nothing. The helper packages are downloaded once when you install them | npm registry | Install them before the run |
 | 5 | A plain GET or HEAD, without credentials, of each URL the README links or embeds (docs links, badge images) | the hosts in those URLs | `--offline` skips them and lists them as unchecked |
-| 6 | The branch, the README, the images and the pull request text | the project's remote and GitHub | Stop before stage 6. The owner decides |
+| 6 | The branch, the README, the images and the pull request text | the project's remote and GitHub | Say no when stage 6 asks. The commit then stays on the local branch |
 
 ## 1. Research
 
@@ -182,8 +182,9 @@ Expect many corrections. Earlier runs needed many corrections in drafts the writ
 
 1. Work on a branch. If the repo is PR-only, never commit to the default branch.
 2. Commit the README and the images together, in one commit. Stage files by explicit path, never everything at once: the tree can hold unrelated drafts, and some status tools shorten untracked paths.
-3. Open a pull request (use a pull request description helper if your agent has one). Say in it that the images came from the offline demo with fictional data, and list the fact-check's code problems and any claims still unconfirmed.
-4. **Wait for the owner's approval before merging.** Never merge it yourself.
+3. **Ask before you push.** Show the user the branch name and the pull request text, and ask whether to push the branch and open the pull request. A request that already asked for a pull request or a push is a yes. After a no, or when nobody can answer, stop here: the commit stays on the local branch, and your report gives the commands to push it.
+4. Push the branch and open the pull request (use a pull request description helper if your agent has one). Say in it that the images came from the offline demo with fictional data, and list the fact-check's code problems and any claims still unconfirmed.
+5. **Wait for the owner's approval before merging.** Never merge it yourself.
 
 ## Hard rules
 
@@ -209,6 +210,6 @@ Expect many corrections. Earlier runs needed many corrections in drafts the writ
 
 ## Final report to the user
 
-Full run and `--update`: list the README path, the images produced or retaken (or why none, and which were not retaken), the stage 4 result and the render mode used with the run's "NOT checked" line about remote images, the stage 5 totals (checked, corrected, removed, confirmed, and of the confirmed how many by running and how many by reading only), the URLs fetched or, with `--offline`, left unchecked, code problems found, claims still unconfirmed, and the PR link with a note that it is waiting for approval. `--update` also lists the sections you changed and the commit the update started from, and reports the lines you corrected in the edit step apart from the corrections the stage 5 pass found.
+Full run and `--update`: list the README path, the images produced or retaken (or why none, and which were not retaken), the stage 4 result and the render mode used with the run's "NOT checked" line about remote images, the stage 5 totals (checked, corrected, removed, confirmed, and of the confirmed how many by running and how many by reading only), the URLs fetched or, with `--offline`, left unchecked, code problems found, claims still unconfirmed, and the PR link with a note that it is waiting for approval, or the branch name and the push commands when nothing was pushed. `--update` also lists the sections you changed and the commit the update started from, and reports the lines you corrected in the edit step apart from the corrections the stage 5 pass found.
 
 `--check`: the report from "Mode: check only", and the offer to apply the corrections.

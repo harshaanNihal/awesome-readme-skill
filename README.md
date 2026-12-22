@@ -14,7 +14,7 @@
   <sub>Real output of this skill's own capture tool (<code>scripts/capture.mjs</code>), run on the bundled example app, Pocket Notes. The app ran offline on <code>127.0.0.1</code> with fictional notes. This repository has no screen of its own, so this is the kind of GIF the skill makes for your project.</sub>
 </p>
 
-awesome-readme is an agent skill: a folder with a `SKILL.md` file that tells an AI coding agent how to do one job, here writing a project README. It follows the open Agent Skills standard ([agentskills.io](https://agentskills.io)) and passes that standard's reference validator, and it is also packaged as a Claude Code plugin. You give it a repository path. It researches a README shape, takes a demo GIF and screenshots from your project's own offline demo if it has one, drafts the README, previews it close to how GitHub draws it, has a different agent check every checkable statement against the code (a separate pass if the agent has no sub-agents), and opens a pull request that waits for you. Its rules say not to change your code, config or tests (the one exception is the capture config: a full run may add it when you agree, and a refresh run may change it when an image no longer fits), and to keep its helper npm packages in a scratch folder outside your repository.
+awesome-readme is an agent skill: a folder with a `SKILL.md` file that tells an AI coding agent how to do one job, here writing a project README. It follows the open Agent Skills standard ([agentskills.io](https://agentskills.io)) and passes that standard's reference validator, and it is also packaged as a Claude Code plugin. You give it a repository path. It researches a README shape, takes a demo GIF and screenshots from your project's own offline demo if it has one, drafts the README, previews it close to how GitHub draws it, has a different agent check every checkable statement against the code (a separate pass if the agent has no sub-agents), and, when you agree, opens a pull request that waits for you. Its rules say not to change your code, config or tests (the one exception is the capture config: a full run may add it when you agree, and a refresh run may change it when an image no longer fits), and to keep its helper npm packages in a scratch folder outside your repository.
 
 <details>
 <summary>Contents</summary>
@@ -47,7 +47,7 @@ Use it when you want:
 Do not use it when you need:
 
 - **Images of a service that only runs online.** The capture tool takes pictures of a local demo and refuses a non-local address unless `--allow-remote` is given. With no demo instance, or for a project with no screen such as a CLI or a library, the skill skips the images and shows real output of the project's own tools on a bundled example instead.
-- **A merge with no human.** The skill opens a pull request and waits for the owner. Its rules say never to merge it.
+- **A push or a merge with no human.** The skill asks before it pushes the branch and opens a pull request, and then waits for the owner. Its rules say never to merge it.
 - **More than a README.** It does not write an API reference, a documentation site or a changelog.
 
 ## Install
@@ -59,7 +59,7 @@ claude plugin marketplace add harshaanNihal/awesome-readme-skill
 claude plugin install awesome-readme@awesome-readme-skill
 ```
 
-Other agents have other routes. "Run" in the table means the command was executed as written. The routes were last run on 18 November 2026, against the public repository, at commit `baf149e`, which is tagged `v1.0.0`. The plugin is now 1.0.1, which changed `SKILL.md` and `references/readme-patterns.md`, so the table is not a check of the version you install. The runs used throwaway folders and no git credentials, except that `gh skill` ran with a token set. An earlier run on 16 November 2026 was made before the repository was public. The runs used Claude Code 2.1.327, GitHub CLI 2.100.0 and OpenCode 1.18.22. The `skills` CLI version was not recorded. For the routes that install files, the installed `skills/awesome-readme` folder was compared with the repository's folder and matched (the `gh` route differs only in the front matter of `SKILL.md`), and `node --check` passed on a script from the manual copy. Reading `skills/awesome-readme/SKILL.md` over HTTPS with no credential returned 200, and the standard's validator, `skills-ref validate`, accepted the skill.
+Other agents have other routes. "Run" in the table means the command was executed as written. The routes were last run on 18 November 2026, against the public repository, at commit `baf149e`, which is tagged `v1.0.0`. The plugin is now 1.1.0, which changed `SKILL.md` and `references/readme-patterns.md`, so the table is not a check of the version you install. The runs used throwaway folders and no git credentials, except that `gh skill` ran with a token set. An earlier run on 16 November 2026 was made before the repository was public. The runs used Claude Code 2.1.327, GitHub CLI 2.100.0 and OpenCode 1.18.22. The `skills` CLI version was not recorded. For the routes that install files, the installed `skills/awesome-readme` folder was compared with the repository's folder and matched (the `gh` route differs only in the front matter of `SKILL.md`), and `node --check` passed on a script from the manual copy. Reading `skills/awesome-readme/SKILL.md` over HTTPS with no credential returned 200, and the standard's validator, `skills-ref validate`, accepted the skill.
 
 | # | Route | Tested | What the test showed |
 |---|---|---|---|
@@ -147,9 +147,9 @@ That line is the argument hint in the front matter of `SKILL.md`. Per the Claude
 
 | Way | Use it when | What it touches |
 |---|---|---|
-| Full run (no mode flag) | There is no README, its shape is wrong, or you ask for a rewrite | The README, the images, a branch and a pull request |
+| Full run (no mode flag) | There is no README, its shape is wrong, or you ask for a rewrite | The README, the images, a branch and, when you agree, a pull request |
 | `--check` | You have a README and want to know what in it is wrong | Nothing in the repository. The result is a report |
-| `--update` | The README was right once and the code has moved on | The stale sections, the images whose screen changed, a branch and a pull request |
+| `--update` | The README was right once and the code has moved on | The stale sections, the images whose screen changed, a branch and, when you agree, a pull request |
 
 | Argument | Effect |
 |---|---|
@@ -180,7 +180,7 @@ Your agent sends what it reads to its own model provider. The scripts in this sk
 | 4 Render check, default | The whole README text and the mode `markdown`, sent with your `gh` login, and nothing else from your repository. Chrome then loads github-markdown-css 5.8.1 and Mermaid 11.4.1 by URL, and those two requests carry no README text. Chrome's own startup requests also happen, and they carry nothing from the README. | GitHub's Markdown API through `gh api markdown`, then `cdnjs.cloudflare.com` and `cdn.jsdelivr.net`. The browser vendor's hosts (Google's, for Chrome) for Chrome's own requests |
 | 4 Render check, `--offline` | Nothing, once the packages are installed. Chrome's own startup requests are tried and fail at name resolution. The one-time install is `npm i marked@18.2.0 github-markdown-css@5.8.1 mermaid@11.4.1`. | The npm registry, for that install only |
 | 5 Fact-check | A plain GET or HEAD request, without credentials, for each URL that the README links or embeds (documentation links and badge images). Each request names a URL that is already in the README and sends nothing from your project. The hard rules forbid calling a service the project integrates with to check a feature. | The hosts in those URLs. With `--offline` none, and the URLs are listed as unchecked |
-| 6 Deliver | The branch with the README and the images, pushed so that a pull request can be opened, and the pull request text. | Your git remote, and GitHub |
+| 6 Deliver, after you agree | The branch with the README and the images, pushed so that a pull request can be opened, and the pull request text. | Your git remote, and GitHub |
 
 **The capture tool (stage 2).** `capture.mjs` refuses a base URL that is not loopback (`127.0.0.1`, `localhost` or `[::1]`) unless `--allow-remote` is given. It aborts every page request whose origin is not the demo's, lets `data:`, `about:` and `blob:` through, counts what it aborted and prints the list at the end. Chrome starts with `--disable-background-networking` and `--disable-component-update`. They do not stop everything: the tool's header says Chrome can still make a few startup requests of its own, with no page open, and the page interception cannot see them. So a loopback-only run, one with no `--allow-remote` and no `allowOrigins` in the config, also starts Chrome with `--host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost , EXCLUDE ::1"`. Every host name except loopback then fails to resolve, so Chrome reaches nothing but the demo. With `--allow-remote`, or with any `allowOrigins` entry (extra origins a config can allow), the rule is off and Chrome's own startup requests are possible. They carry nothing from your project. The bundled example's `capture.json` allows no extra origin, so its run is loopback-only. The tool also starts the `server` command from the config. For the example that is `node serve.mjs`, which listens on `127.0.0.1` only. That command is your project's own code running on your machine.
 
@@ -228,7 +228,7 @@ flowchart TD
   s2 --> s3["3 Draft: references/readme-skeleton.md"]
   s3 --> s4["4 Render check: scripts/preview/render.sh, or with --offline"]
   s4 --> s5["5 Fact-check by a different agent: references/fact-check-checklist.md"]
-  s5 -->|"then stage 4 again"| s6["6 Deliver: branch, one commit, pull request, wait for the owner"]
+  s5 -->|"then stage 4 again"| s6["6 Deliver: branch, one commit, ask the owner, pull request, wait for approval"]
   mode -->|"--check"| chk["Stage 5 then stage 4 on the README as it stands. Edit nothing. Report and offer the fixes"]
   chk -->|"owner accepts: a normal run from stage 5"| s5
   mode -->|"--update"| upd["Map what changed since the README was last touched, edit only those sections, retake changed images unless --no-images"]
@@ -239,7 +239,7 @@ flowchart TD
 - **The fact-checker is never the writer.** The writer ends its report with a list titled "Claims I could not confirm". That list goes to the orchestrator and the checker, not into the README. The checker works through fixed areas (layout tree, commands, options, config and keys, features versus what is wired, privacy claims, diagrams node by node, exports and data paths, links and anchors, badge URLs, numbers, images, install and "tested" claims). It fixes the README, never the code, and reports code problems it finds.
 - **Images need a demo instance.** `scripts/capture.mjs` drives Chrome against a local demo, writes screenshots and a GIF (frames are PNGs encoded with `gifenc`, no ffmpeg) and warns when the GIF is over its size limit. `scripts/verify-gif.mjs` decodes the GIF and prints its size, frame count and play time. The agent opens every image and rejects blank, half-loaded, cut-off and error states.
 - **Layout is fixed in stage 4, facts in stage 5.** The render check changes layout only. Stage 4 runs again after the fact-check, because corrections change layout.
-- **Delivery waits for you.** The README and the images go in one commit on a branch, and the pull request lists the fact-check's code problems and any claims still unconfirmed.
+- **Delivery waits for you.** The README and the images go in one commit on a branch. The agent asks before it pushes, and the pull request lists the fact-check's code problems and any claims still unconfirmed.
 
 ### The render check
 
