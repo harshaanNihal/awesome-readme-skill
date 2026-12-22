@@ -1,6 +1,6 @@
 # README patterns from well-known open-source READMEs
 
-A snapshot of what a sample of well-known READMEs do, with snippets you can copy. Use it as the default research for stage 1. Refresh it (download the READMEs again, see the end of this file) only when the user asks, when the project is a different kind of thing from the sampled ones, or when you suspect the examples are out of date. Examples name the README they came from. Treat the "used by" column as a snapshot: READMEs change.
+A snapshot of what a sample of well-known READMEs do, with snippets you can copy. Use it as the default research for stage 1. Refresh it (download the READMEs again, see the end of this file) only when the user asks or when the project is a different kind of thing from the sampled ones. Examples name the README they came from. Treat the "used by" column as a snapshot: READMEs change.
 
 Contents: A. Techniques, B. Section order of three well-structured READMEs, C. What not to do, D. Refreshing this research, E. A skill or plugin README.
 
@@ -107,7 +107,7 @@ MIT. See [LICENSE](LICENSE).
 ## C. Do not do these
 
 1. **Sponsor copy above the install steps.** One sampled README opened with a long sponsor block of ads and promo codes before its first install command. Move sponsors below the license or into their own file.
-2. **Badge overload and vanity counters.** One sampled README had a wall of badges in several rows, including a page-view counter. Another had eleven, two of them bundle size. Use three to five badges in one row, each one a reader acts on. No counts that go stale, nothing that names the repo owner.
+2. **Badge overload and vanity counters.** One sampled README had a wall of badges in several rows, including a page-view counter. Another had eleven, two of them bundle size. Use at most four badges in one row, each one a reader acts on. No counts that go stale, nothing that names the repo owner.
 3. **Every package manager expanded by default.** One installation section ran about 215 lines and listed about 25 package managers as open code blocks. Put the default command first and collapse the long tail. A skill or plugin with many install routes uses the matrix in section E instead.
 4. **A giant inline table with malformed links.** One sampled README listed all of its modules in one very long inline table with no collapse, and some rows nested a markdown link inside a link destination, which does not resolve. Move big tables to their own file or a `<details>` block, and check link syntax.
 5. **The pitch buried under chrome.** One README put its one-sentence pitch after a cover image, a language row and three badge images, with `<br><br>` spacers on top. Pitch first, then one badge row.
