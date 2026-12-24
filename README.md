@@ -59,7 +59,7 @@ claude plugin marketplace add harshaanNihal/awesome-readme-skill
 claude plugin install awesome-readme@awesome-readme-skill
 ```
 
-Other agents have other routes. "Run" in the table means the command was executed as written. The routes were last run on 18 November 2026, against the public repository, at commit `baf149e`, which is tagged `v1.0.0`. The plugin is now 1.1.0, which changed `SKILL.md` and `references/readme-patterns.md`, so the table is not a check of the version you install. The runs used throwaway folders and no git credentials, except that `gh skill` ran with a token set. An earlier run on 16 November 2026 was made before the repository was public. The runs used Claude Code 2.1.327, GitHub CLI 2.100.0 and OpenCode 1.18.22. The `skills` CLI version was not recorded. For the routes that install files, the installed `skills/awesome-readme` folder was compared with the repository's folder and matched (the `gh` route differs only in the front matter of `SKILL.md`), and `node --check` passed on a script from the manual copy. Reading `skills/awesome-readme/SKILL.md` over HTTPS with no credential returned 200, and the standard's validator, `skills-ref validate`, accepted the skill.
+Other agents have other routes. "Run" in the table means the command was executed as written. The routes were last run on 18 November 2026, against the public repository, at commit `baf149e`, which is tagged `v1.0.0`. The plugin is now 1.2.0. Since that commit `SKILL.md` was split into files in `references/`, and `scripts/look.mjs` was added, so the table is not a check of the version you install. The runs used throwaway folders and no git credentials, except that `gh skill` ran with a token set. An earlier run on 16 November 2026 was made before the repository was public. The runs used Claude Code 2.1.327, GitHub CLI 2.100.0 and OpenCode 1.18.22. The `skills` CLI version was not recorded. For the routes that install files, the installed `skills/awesome-readme` folder was compared with the repository's folder and matched (the `gh` route differs only in the front matter of `SKILL.md`), and `node --check` passed on a script from the manual copy. Reading `skills/awesome-readme/SKILL.md` over HTTPS with no credential returned 200, and the standard's validator, `skills-ref validate`, accepted the skill.
 
 | # | Route | Tested | What the test showed |
 |---|---|---|---|
@@ -168,7 +168,7 @@ The rules in `SKILL.md` tell the agent to take screenshots only from the demo in
 
 ## What leaves your machine
 
-Your agent sends what it reads to its own model provider. The scripts in this skill do not control that. The table lists what the skill's own steps send, taken from the scripts. It agrees with the "What leaves the machine" table in `SKILL.md`.
+Your agent sends what it reads to its own model provider. The scripts in this skill do not control that. The table lists what the skill's own steps send, taken from the scripts. It agrees with the table in `references/privacy.md`.
 
 | Step | What is sent | To where |
 |---|---|---|
@@ -177,6 +177,7 @@ Your agent sends what it reads to its own model provider. The scripts in this sk
 | 2 Images, packages | `npm i puppeteer-core gifenc pngjs omggif` in the scratch folder. The four packages are not pinned to a version. The render check needs `puppeteer-core` in the same folder, installed the same way when stage 2 did not do it. | The npm registry |
 | 2 Images, capture | Nothing from your repository. The tool aborts every page request to an origin other than the demo's. A loopback-only run (no `--allow-remote` and no `allowOrigins`) also starts Chrome with a host resolver rule that fails every host name except loopback, so Chrome's own requests cannot leave either. If a run allows remote origins, that rule is off and Chrome can make a few startup requests of its own. They carry nothing from your project. | Your own machine for the demo. Only when remote origins are allowed, also the browser vendor's hosts (Google's, for Chrome) for Chrome's own requests |
 | 3 Draft | Nothing from the skill's scripts. | None |
+| The first look (`look.mjs`) | Nothing. It reads the repository, copies the tracked files to a temporary folder and renders the README there as `--offline` does. The packages for that render are installed once, by a command it prints. | The npm registry, for that install only |
 | 4 Render check, default | The whole README text and the mode `markdown`, sent with your `gh` login, and nothing else from your repository. Chrome then loads github-markdown-css 5.8.1 and Mermaid 11.4.1 by URL, and those two requests carry no README text. Chrome's own startup requests also happen, and they carry nothing from the README. | GitHub's Markdown API through `gh api markdown`, then `cdnjs.cloudflare.com` and `cdn.jsdelivr.net`. The browser vendor's hosts (Google's, for Chrome) for Chrome's own requests |
 | 4 Render check, `--offline` | Nothing, once the packages are installed. Chrome's own startup requests are tried and fail at name resolution. The one-time install is `npm i marked@18.2.0 github-markdown-css@5.8.1 mermaid@11.4.1`. | The npm registry, for that install only |
 | 5 Fact-check | A plain GET or HEAD request, without credentials, for each URL that the README links or embeds (documentation links and badge images). Each request names a URL that is already in the README and sends nothing from your project. The hard rules forbid calling a service the project integrates with to check a feature. | The hosts in those URLs. With `--offline` none, and the URLs are listed as unchecked |
@@ -209,7 +210,7 @@ What it gives up. It is an approximation of GitHub, looser than the default mode
 | Node.js | Render check | `SKILL.md` says it was tested on Node 22. The scripts use top-level await. |
 | Chrome or Chromium | Images, render check | Must already be installed. `lib.mjs` looks in the usual macOS, Linux and Windows places. Set `CHROME` to use another. |
 | `puppeteer-core`, `gifenc`, `pngjs`, `omggif` | Images | `npm i` in a scratch folder, then `export README_TOOLS=<that folder>`. |
-| `puppeteer-core` | Render check | In the same scratch folder. |
+| `puppeteer-core` | Render check, and the render of the first look | In the same scratch folder. For the first look: `$README_TOOLS`, or `~/.cache/awesome-readme`, together with the three packages for `--offline`. Without them the look goes on and leaves the render out. |
 | `gh`, logged in, with network access | Render check, default mode | Used only to post the README text to GitHub's Markdown API. |
 | `marked`, `github-markdown-css`, `mermaid` | Render check, `--offline` | Versions 18.2.0, 5.8.1 and 11.4.1, the ones `offline.mjs` tells you to install. It checks that the packages are present, not their version. No network once installed. |
 | bash | Render check | `render.sh` is a bash script. |
@@ -218,11 +219,11 @@ This repository has no build step and no `package.json` at its root. The helper 
 
 ## How it works
 
-The skill is a fixed sequence of six stages. The mode flags choose which of them a run uses.
+The skill is a fixed sequence of six stages. The mode flags choose which of them a run uses. `SKILL.md` holds what every run needs, and each mode has its own file in `references/`.
 
 ```mermaid
 flowchart TD
-  start["Before you start: read the README and manifest, look for an offline demo, check for sub-agents, make a scratch folder"] --> mode{"Mode flag"}
+  start["The first look: scripts/look.mjs prints the README, what it gets wrong at first sight, the code and a render"] --> mode{"Mode flag"}
   mode -->|"none: full run"| s1["1 Research: references/readme-patterns.md"]
   s1 --> s2["2 Images: scripts/capture.mjs, needs an offline demo, skipped without one or with --no-images"]
   s2 --> s3["3 Draft: references/readme-skeleton.md"]
@@ -235,7 +236,8 @@ flowchart TD
   upd --> s4
 ```
 
-- **One agent writes and another checks, if there are sub-agents.** The first does stages 1 to 4 and a different one does stage 5. A large project can split stages 1 to 4 further. For the stages, `SKILL.md` suggests a small fast model for stage 1, mid-tier models for stages 2 to 4 (a stronger one for stage 3 if the code is large), a mid-tier or stronger model for stage 5, and the orchestrating agent for stage 6. With no sub-agents the agent runs the stages in order, and stage 5 is still a separate pass: it reopens the files and checks each sentence fresh.
+- **One script looks first.** When there is a README, `scripts/look.mjs` collects in one call what the agent would otherwise open file by file: the README with line numbers, the tracked files, missing files, options, links and versions it can detect, what changed since the README was last touched, and the code. It prints at most 28,000 characters, because agents cut longer output, and writes the rest to files. The agent still reads the code and decides: wrong defaults, counts and descriptions are not something a script can see.
+- **One agent writes and another checks, if there are sub-agents.** The first does stages 1 to 4 and a different one does stage 5. A large project can split stages 1 to 4 further. For the stages, `references/full-run.md` suggests a small fast model for stage 1, mid-tier models for stages 2 to 4 (a stronger one for stage 3 if the code is large), a mid-tier or stronger model for stage 5, and the orchestrating agent for stage 6. With no sub-agents the agent runs the stages in order, and stage 5 is still a separate pass: it reopens the files and checks each sentence fresh.
 - **The fact-checker is never the writer.** The writer ends its report with a list titled "Claims I could not confirm". That list goes to the orchestrator and the checker, not into the README. The checker works through fixed areas (layout tree, commands, options, config and keys, features versus what is wired, privacy claims, diagrams node by node, exports and data paths, links and anchors, badge URLs, numbers, images, install and "tested" claims). It fixes the README, never the code, and reports code problems it finds.
 - **Images need a demo instance.** `scripts/capture.mjs` drives Chrome against a local demo, writes screenshots and a GIF (frames are PNGs encoded with `gifenc`, no ffmpeg) and warns when the GIF is over its size limit. `scripts/verify-gif.mjs` decodes the GIF and prints its size, frame count and play time. The agent opens every image and rejects blank, half-loaded, cut-off and error states.
 - **Layout is fixed in stage 4, facts in stage 5.** The render check changes layout only. Stage 4 runs again after the fact-check, because corrections change layout.
@@ -331,10 +333,16 @@ This README was written by running the skill on its own repository, in this orde
 │   ├── SKILL.md                           the skill's instructions and front matter
 │   ├── LICENSE                            copy of the root LICENSE
 │   ├── references/
+│   │   ├── full-run.md                    the six stages of a full run
+│   │   ├── check.md                       --check: audit only, and the report it returns
+│   │   ├── update.md                      --update: refresh only what the code has outgrown
+│   │   ├── render-check.md                stage 4 in detail
+│   │   ├── privacy.md                     what each stage sends, and to where
 │   │   ├── readme-patterns.md             stage 1 research: techniques from known READMEs
 │   │   ├── readme-skeleton.md             stage 3: README shape and markup that renders
 │   │   └── fact-check-checklist.md        stage 5 and --check: what to verify
 │   └── scripts/
+│       ├── look.mjs                       the first look: all facts in one call
 │       ├── capture.mjs                    stage 2: screenshots and GIF from a local demo
 │       ├── capture.example.json           starting point for a capture config
 │       ├── lib.mjs                        finds the helper packages and Chrome
@@ -352,7 +360,7 @@ The tree leaves out `.git/`. Helper packages and preview output live in a scratc
 
 To read the code, start with these files in order:
 
-1. `skills/awesome-readme/SKILL.md` for the flow, the modes and the rules.
+1. `skills/awesome-readme/SKILL.md` for the modes and the rules, then `references/full-run.md` for the six stages.
 2. `skills/awesome-readme/scripts/capture.mjs`. Its header lists every setting and step.
 3. `skills/awesome-readme/scripts/preview/render.sh`. Its header says what each mode sends and points to the list of differences from GitHub in `build.mjs`.
 4. `tools/check-repo.mjs` for what CI enforces about the manifests and the skill folder.
